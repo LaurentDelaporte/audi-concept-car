@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Audi Concept-Car Vision | Quiz</title>
+    <style>
+        :root {
+            --audi-silver: #d1d1d1;
+            --audi-white: #ffffff;
+            --audi-blue-electric: #0088cc;
+            --bg-dark: #0a0a0a;
+            --glass: rgba(255, 255, 255, 0.05);
+        }
+        body { font-family: 'Segoe UI', sans-serif; background: var(--bg-dark); color: var(--audi-white); display: flex; justify-content: center; align-items: center; min-height: 100vh; margin: 0; overflow-x: hidden; }
+        #quiz-container { background: var(--glass); backdrop-filter: blur(15px); width: 95%; max-width: 850px; padding: 40px; border: 1px solid rgba(255,255,255,0.1); border-radius: 20px; box-shadow: 0 0 50px rgba(0,0,0,0.8); }
+        #timer { font-size: 2rem; color: var(--audi-blue-electric); font-weight: 200; text-align: center; margin-bottom: 20px; letter-spacing: 5px; }
+        .question { font-size: 1.6rem; margin-bottom: 30px; line-height: 1.3; font-weight: 300; text-align: center; }
+        .options { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+        button { padding: 20px; border: 1px solid rgba(255,255,255,0.2); background: rgba(255,255,255,0.03); color: white; cursor: pointer; transition: 0.4s; font-size: 1rem; border-radius: 10px; text-transform: uppercase; letter-spacing: 1px; }
+        button:hover:not(:disabled) { background: white; color: black; box-shadow: 0 0 20px rgba(255,255,255,0.4); }
+        .correct { background: #28a745 !important; border-color: #28a745; }
+        .wrong { background: #dc3545 !important; border-color: #dc3545; }
+        #insight-box { margin-top: 30px; padding: 25px; background: rgba(0, 136, 204, 0.1); border-top: 1px solid var(--audi-blue-electric); display: none; animation: slideUp 0.6s ease; }
+        #insight-box h4 { margin: 0 0 10px 0; color: var(--audi-blue-electric); font-size: 0.8rem; text-transform: uppercase; letter-spacing: 3px; }
+        #next-btn { margin-top: 20px; background: white; color: black; border: none; padding: 15px 40px; cursor: pointer; float: right; font-weight: bold; border-radius: 5px; }
+        .progress-bar { height: 2px; background: rgba(255,255,255,0.1); width: 100%; margin-bottom: 40px; position: relative; }
+        .progress-fill { height: 100%; background: var(--audi-blue-electric); width: 0%; transition: 0.8s cubic-bezier(0.1, 0.7, 1.0, 0.1); box-shadow: 0 0 10px var(--audi-blue-electric); }
+        #score-screen { text-align: center; display: none; }
+        @keyframes slideUp { from { transform: translateY(20px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+        @media (max-width: 600px) { .options { grid-template-columns: 1fr; } }
+    </style>
+</head>
+<body>
+
+<div id="quiz-container">
+    <div id="game-view">
+        <div id="timer">30.00</div>
+        <div class="progress-bar"><div class="progress-fill" id="progress"></div></div>
+        <div id="question-text" class="question">Initialisation de la vision Audi...</div>
+        <div id="options-container" class="options"></div>
+        
+        <div id="insight-box">
+            <h4>Concept DNA Analysis</h4>
+            <p id="insight-text" style="font-weight: 300; line-height: 1.6;"></p>
+            <button id="next-btn" onclick="loadNextQuestion()">Suivant →</button>
+        </div>
+    </div>
+
+    <div id="score-screen">
+        <h1 style="font-weight: 200; font-size: 2.5rem;">VISION ACCOMPLIE</h1>
+        <p style="opacity: 0.6;">Score d'assimilation technologique :</p>
+        <p id="final-score" style="font-size: 5rem; margin: 30px 0; font-weight: 100; color: var(--audi-blue-electric);"></p>
+        <button onclick="location.reload()" style="background: transparent; color: white; border: 1px solid white; padding: 15px 50px;">RECHARGER LA VISION</button>
+    </div>
+</div>
+
+<script>
+const quizData = [
+    { q: "Quel concept-car Audi peut changer d'empattement (longueur) physiquement ?", o: ["Skysphere", "Grandsphere", "Urbansphere", "Activesphere"], a: 0, i: "Le Skysphere peut s'allonger de 25 cm pour passer d'un mode 'Sport' à un mode 'Grand Tourisme'." },
+    { q: "En quelle année le premier concept 'E-tron' a-t-il été présenté à Francfort ?", o: ["2005", "2009", "2012", "2015"], a: 1, i: "Présenté en 2009, ce concept orange vif préfigurait l'avenir électrique d'Audi." },
+    { q: "Quel concept-car est conçu spécifiquement comme un jet privé pour la route ?", o: ["Prologue", "Grandsphere", "AI:ME", "Avus Quattro"], a: 1, i: "Le Grandsphere est pensé pour offrir le luxe d'une première classe d'avion sans conducteur." },
+    { q: "Le concept AI:TRAIL possède une particularité pour ses phares. Laquelle ?", o: ["Ils sont laser", "Ce sont des drones volants", "Ils changent de couleur", "Ils n'existent pas"], a: 1, i: "L'AI:TRAIL utilise des drones équipés de projecteurs qui volent devant la voiture pour éclairer le chemin." },
+    { q: "Quel concept rend hommage à la célèbre Audi S1 Pikes Peak ?", o: ["Audi S1 e-tron quattro Hoonitron", "Audi Quattro Concept", "Audi e-tron GT concept", "Audi PB18"], a: 0, i: "Développé pour Ken Block, le Hoonitron est une bête électrique inspirée des années 80." },
+    { q: "Quel est le nom de la série de 4 concepts futuristes lancée entre 2021 et 2023 ?", o: ["Série Prologue", "Série Sphere", "Série AI", "Série E-tron"], a: 1, i: "Skysphere, Grandsphere, Urbansphere et Activesphere explorent le futur de la mobilité premium." },
+    { q: "Le concept Urbansphere a été conçu en priorité pour quel type de mégapoles ?", o: ["Européennes", "Américaines", "Chinoises", "Africaines"], a: 2, i: "Conçu pour les métropoles chinoises, il offre un espace intérieur maximal dans un trafic dense." },
+    { q: "Quel concept de 1991 présentait une carrosserie en aluminium poli miroir ?", o: ["Audi Quattro", "Audi Avus Quattro", "Audi Rosemeyer", "Audi Shootin Brake"], a: 1, i: "L'Avus Quattro rendait hommage aux records de vitesse des années 30 avec son moteur W12." },
+    { q: "Quel concept peut se transformer en Pick-up grâce à son hayon vitré ?", o: ["Activesphere", "Skysphere", "Q8 concept", "Nanuk Quattro"], a: 0, i: "L'arrière de l'Activesphere devient une plateforme de chargement ('Active Back') pour vélos ou skis." },
+    { q: "Quel nom portait le concept de supercar électrique avant de devenir la R8 e-tron ?", o: ["PB18 e-tron", "E-tron Spyder", "Audi F12", "Audi Scorpion"], a: 0, i: "Le PB18 e-tron (Pebble Beach 2018) est une vision radicale du pilotage sur circuit." },
+    { q: "Quel concept a introduit le design 'Singleframe' actuel en 2003 ?", o: ["Pikes Peak Quattro", "Nuvolari Quattro", "Le Mans Quattro", "Toutes ces réponses"], a: 3, i: "Ces trois concepts de 2003 ont chacun apporté une pierre à l'édifice du design moderne Audi." },
+    { q: "L'Audi AI:ME est un concept dédié à quel environnement ?", o: ["Circuit", "Montagne", "Ville", "Désert"], a: 2, i: "L'AI:ME est une vision de 'troisième lieu de vie' pour les citadins stressés." },
+    { q: "Quel matériau insolite trouve-t-on dans l'intérieur du concept Urbansphere ?", o: ["Bambou", "Plastique recyclé de mer", "Fibre de coco", "Tous les trois"], a: 3, i: "Audi utilise de plus en plus de matériaux biosourcés et recyclés dans ses visions futures." },
+    { q: "Le concept 'Prologue' (2014) annonçait le design de quelle voiture de série ?", o: ["Audi A1", "Audi A3", "Audi A8", "Audi TT"], a: 2, i: "Il a défini les lignes tendues et technologiques de la génération actuelle de l'A8." },
+    { q: "Quel concept utilisait un moteur central W12 et une structure en aluminium ?", o: ["Audi Avus", "Audi Quattro Spyder", "Audi Rosemeyer", "Les deux premiers"], a: 3, i: "En 1991, ces deux concepts ont prouvé la maîtrise de l'aluminium (ASF) par Audi." },
+    { q: "Le concept Activesphere propose une interface particulière. Laquelle ?", o: ["Écrans géants", "Réalité augmentée (Lunettes AR)", "Hologrammes 3D", "Contrôle par la pensée"], a: 1, i: "Le système Audi Dimensions superpose des contenus numériques au monde réel via des lunettes spéciales." },
+    { q: "Quel était le moteur du concept Audi Nanuk Quattro (2013) ?", o: ["V10 FSI", "V10 TDI", "Moteur électrique", "V6 TFSI"], a: 1, i: "Un rare exemple de supercar tout-terrain équipée d'un puissant moteur Diesel V10." },
+    { q: "Comment s'ouvrent les portes du concept Grandsphere ?", o: ["En élytre", "En papillon", "Portes antagonistes (suicide)", "Coulissantes"], a: 2, i: "Sans montant B, les portes s'ouvrent en grand pour révéler un habitacle immense." },
+    { q: "Le concept Audi Rosemeyer (2000) rendait hommage à quel pilote ?", o: ["Bernd Rosemeyer", "Hans Stuck", "Tazio Nuvolari", "Jacky Ickx"], a: 0, i: "Il célébrait l'ère des Flèches d'Argent avec un look néo-rétro radical." },
+    { q: "Quel concept de SUV compact (2014) annonçait l'Audi Q2 ?", o: ["Crosslane Coupe", "TT Offroad", "Allroad Shooting Brake", "Steppenwolf"], a: 2, i: "Présenté à Detroit, il mélangeait les lignes du TT avec un esprit crossover." },
+    { q: "Le concept PB18 e-tron permettait au siège du pilote de...", o: ["Se transformer en lit", "Se placer au centre", "S'éjecter", "Sortir de la voiture"], a: 1, i: "Pour une conduite sur circuit, le cockpit monoplace coulisse au milieu de la voiture." },
+    { q: "Quelle est la particularité des vitres du concept Activesphere ?", o: ["Elles sont pare-balles", "Elles sont transparentes jusqu'au sol", "Elles captent l'énergie solaire", "Elles changent d'opacité"], a: 1, i: "Le bas des portières est vitré pour permettre aux passagers de voir le terrain en tout-terrain." },
+    { q: "En quelle année est apparu le concept Audi Le Mans Quattro (base de la R8) ?", o: ["2001", "2003", "2005", "2007"], a: 1, i: "Ce concept était si proche de la série qu'il est devenu la R8 presque sans changements." },
+    { q: "Quel concept-car possède une carrosserie imprimée en 3D ?", o: ["AI:ME", "Skysphere", "Lunar Quattro", "Aucun pour l'instant"], a: 2, i: "Le Lunar Quattro, destiné à la lune, utilise des techniques d'impression 3D métal." },
+    { q: "Le concept Audi E-tron Spyder (2010) était un hybride...", o: ["Essence", "Diesel", "Hydrogène", "Solaire"], a: 1, i: "Il associait un V6 TDI à deux moteurs électriques sur le train avant." },
+    { q: "Quel concept utilisait des jantes en fibre de carbone de 22 pouces en 2014 ?", o: ["RS 7 Concept", "Prologue", "TT Sportback", "A6 e-tron concept"], a: 1, i: "Le Prologue était une démonstration de force du design et de la taille des composants." },
+    { q: "L'Audi A6 e-tron concept (2021) affiche un coefficient de traînée (Cx) de...", o: ["0.22", "0.26", "0.30", "0.32"], a: 0, i: "Un Cx de 0.22 est exceptionnel et crucial pour l'autonomie électrique." },
+    { q: "Le concept Audi Steppenwolf (2000) était basé sur quelle voiture ?", o: ["Audi A3", "Audi TT", "Audi A6", "Audi Q7"], a: 1, i: "C'était une version baroudeuse du TT avec suspension pneumatique." },
+    { q: "Quel concept proposait un habitacle sans aucun écran physique ?", o: ["Grandsphere", "Skysphere", "Urbansphere", "Les trois"], a: 3, i: "La série Sphere utilise la projection haute résolution sur des surfaces en bois." },
+    { q: "Le concept Audi Quattro Concept (2010) fêtait quel anniversaire ?", o: ["20 ans", "30 ans", "40 ans", "50 ans"], a: 1, i: "Il célébrait les 30 ans du système Quattro original de 1980." },
+    { q: "Quel concept affichait un projecteur de cinéma intégré dans ses phares ?", o: ["AI:ME", "A6 e-tron", "Activesphere", "Urbansphere"], a: 1, i: "Ses phares Digital Matrix LED peuvent projeter des jeux vidéo sur un mur pendant la recharge." },
+    { q: "L'Audi Crosslane Coupe (2012) a introduit quel type de structure ?", o: ["Châssis bois", "Multimatériaux (Alu, Carbone, GFRP)", "Acier haute résistance", "Monocoque magnésium"], a: 1, i: "C'était le laboratoire pour la gestion du poids via le mélange de matériaux." },
+    { q: "Quel concept électrique possède trois moteurs (un avant, deux arrière) ?", o: ["E-tron S concept", "PB18 e-tron", "E-tron Vision Gran Turismo", "Toutes ces réponses"], a: 3, i: "Cette configuration permet un contrôle ultra-précis du couple (Torque Vectoring)." },
+    { q: "L'Audi AI:CON (2017) se passait totalement de deux éléments. Lesquels ?", o: ["Roues et Vitres", "Volant et Pédales", "Batterie et Moteur", "Sièges et Toit"], a: 1, i: "C'est un concept de niveau 5 d'autonomie où l'humain n'intervient plus du tout." },
+    { q: "Le concept Audi Nuvolari Quattro utilisait un moteur...", o: ["V10 Biturbo", "V8 FSI", "W12", "V12 TDI"], a: 0, i: "Le V10 de 600 ch préfigurait les moteurs des futures RS6 et R8." },
+    { q: "Le concept Audi Avantissimo (2001) était la vision d'un...", o: ["SUV de luxe", "Break de luxe (A8)", "Petit coupé", "Citadine"], a: 1, i: "C'était une tentative de créer un break sur la base ultra-luxueuse de l'A8." },
+    { q: "Quel concept possédait un intérieur inspiré par un salon de thé ?", o: ["Urbansphere", "AI:ME", "Skysphere", "A8 L Extended"], a: 0, i: "L'espace intérieur est conçu comme un centre de bien-être personnel." },
+    { q: "L'Audi e-tron Vision GT a été créée à l'origine pour quel support ?", o: ["Le Mans", "Un film Marvel", "Le jeu Gran Turismo", "Le salon de Genève"], a: 2, i: "Elle est passée du monde virtuel au monde réel pour servir de taxi de course en Formule E." },
+    { q: "Le concept Audi Pikes Peak Quattro (2003) est devenu quelle voiture ?", o: ["Audi Q5", "Audi Q7", "Audi Q8", "Audi E-tron"], a: 1, i: "Il a annoncé l'entrée fracassante d'Audi sur le marché des grands SUV de luxe." },
+    { q: "Quel concept de 2019 était capable de gravir des rochers avec 5 moteurs ?", o: ["AI:TRAIL", "AI:CON", "Q4 e-tron", "Activesphere"], a: 0, i: "Un moteur électrique par roue plus un pour les accessoires." },
+    { q: "Quel est le temps de recharge (5-80%) visé par les concepts PPE (800V) ?", o: ["10 min", "21 min", "45 min", "1 heure"], a: 1, i: "Grâce au 800V, les concepts comme l'A6 e-tron chargent presque aussi vite qu'un plein d'essence." },
+    { q: "Le concept Audi Quattro Spyder (1991) était peint en quelle couleur ?", o: ["Gris Argent", "Rouge Flash", "Bleu Nogaro", "Orange"], a: 3, i: "Sa couleur orange vif est restée iconique dans l'histoire des concepts Audi." },
+    { q: "Combien d'écrans OLED composent la planche de bord du concept Prologue ?", o: ["1 seul géant", "3 écrans tactiles", "Aucun (hologrammes)", "Le tableau de bord entier est un écran"], a: 3, i: "Le passager pouvait configurer des playlists et les envoyer au conducteur d'un geste." },
+    { q: "Quel concept utilisait des suspensions actives capables de scanner la route ?", o: ["Grandsphere", "A8 concept", "Activesphere", "Les deux"], a: 3, i: "La suspension s'adapte en millisecondes grâce aux caméras qui lisent le relief." },
+    { q: "Le logo Audi sur les concepts 'Sphere' est...", o: ["En chrome", "Éclairé et interactif", "Supprimé", "En bois"], a: 1, i: "Les quatre anneaux s'illuminent pour indiquer l'état de charge ou le mode de conduite." },
+    { q: "Quel concept célèbre a été utilisé par Iron Man (Tony Stark) ?", o: ["R8 e-tron concept", "E-tron GT concept", "Skysphere", "Les deux premiers"], a: 3, i: "Audi est le partenaire historique de Tony Stark dans l'univers Marvel." },
+    { q: "Quel était le poids cible du concept Quattro Concept de 2010 ?", o: ["1300 kg", "1500 kg", "1800 kg", "2000 kg"], a: 0, i: "Grâce au carbone et à l'aluminium, il était incroyablement léger pour un coupé moderne." },
+    { q: "Le concept Urbansphere mesure près de...", o: ["4,50 m", "5,00 m", "5,50 m", "6,00 m"], a: 2, i: "Avec 5,51 mètres, c'est l'un des plus grands concepts de l'histoire d'Audi." },
+    { q: "Quelle est l'autonomie théorique du concept Grandsphere ?", o: ["400 km", "600 km", "750 km", "1000 km"], a: 2, i: "Grâce à la plateforme PPE, Audi vise plus de 750 km pour ses futurs vaisseaux amiraux." },
+    { q: "Le concept Audi Skysphere a été présenté pour la première fois à...", o: ["Shanghai", "Monterey (Pebble Beach)", "Munich", "Paris"], a: 1, i: "Le cadre luxueux de Pebble Beach était parfait pour ce roadster transformable." }
+];
+
+let currentIdx = 0;
+let score = 0;
+let timer;
+let timeLeft = 30;
+
+function startTimer() {
+    timeLeft = 30;
+    updateTimer();
+    timer = setInterval(() => {
+        timeLeft -= 0.05;
+        updateTimer();
+        if(timeLeft <= 0) {
+            clearInterval(timer);
+            revealAnswer(-1);
+        }
+    }, 50);
+}
+
+function updateTimer() {
+    document.getElementById('timer').innerText = Math.max(0, timeLeft).toFixed(2);
+}
+
+function loadQuestion() {
+    if(currentIdx >= quizData.length) {
+        showFinalScore();
+        return;
+    }
+    const q = quizData[currentIdx];
+    document.getElementById('question-text').innerText = q.q;
+    document.getElementById('insight-box').style.display = 'none';
+    const container = document.getElementById('options-container');
+    container.innerHTML = '';
+    
+    q.o.forEach((opt, index) => {
+        const btn = document.createElement('button');
+        btn.innerText = opt;
+        btn.onclick = () => revealAnswer(index);
+        container.appendChild(btn);
+    });
+
+    document.getElementById('progress').style.width = `${(currentIdx / quizData.length) * 100}%`;
+    startTimer();
+}
+
+function revealAnswer(selectedIdx) {
+    clearInterval(timer);
+    const correctIdx = quizData[currentIdx].a;
+    const buttons = document.querySelectorAll('#options-container button');
+    
+    buttons.forEach((btn, i) => {
+        btn.disabled = true;
+        if(i === correctIdx) btn.classList.add('correct');
+        if(i === selectedIdx && selectedIdx !== correctIdx) btn.classList.add('wrong');
+    });
+
+    if(selectedIdx === correctIdx) score++;
+    
+    document.getElementById('insight-text').innerText = quizData[currentIdx].i;
+    document.getElementById('insight-box').style.display = 'block';
+}
+
+function loadNextQuestion() {
+    currentIdx++;
+    loadQuestion();
+}
+
+function showFinalScore() {
+    document.getElementById('game-view').style.display = 'none';
+    document.getElementById('score-screen').style.display = 'block';
+    document.getElementById('final-score').innerText = `${score} / ${quizData.length}`;
+}
+
+window.onload = loadQuestion;
+</script>
+
+</body>
+</html>
